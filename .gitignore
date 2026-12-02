@@ -1,0 +1,35 @@
+# ---- secrets ----
+.env
+.env.local
+*.local
+
+# ---- Java / Maven ----
+target/
+*.class
+*.jar
+*.war
+*.iml
+.idea/
+*.log
+logs/
+
+# ---- Node / frontend ----
+node_modules/
+dist/
+dist-ssr/
+.pnpm-store/
+*.tsbuildinfo
+.vite/
+
+# ---- runtime data ----
+data/testcases/
+data/work/
+deploy/mysql/data/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- IDE (VS Code 共享配置除外) ----
+.vscode/
+!.vscode/extensions.json
