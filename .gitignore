@@ -27,6 +27,7 @@ deploy/mysql/data/
 
 # ---- scripts 产物 ----
 scripts/__pycache__/
+scripts/dev/.dev-pids.json
 *.pyc
 
 # ---- OS ----
