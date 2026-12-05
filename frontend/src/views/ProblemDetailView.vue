@@ -770,15 +770,10 @@ function navigateTo(problemNo: number) {
   });
 }
 
-/** 顶部返回：比赛环境固定回比赛详情；普通环境按来源返回，兜底回题库。 */
+/** 顶部返回：比赛环境回比赛详情；普通环境固定退出到题库列表。 */
 function goBack() {
   if (isContestMode.value && contestId.value) {
     router.push(`/contests/${contestId.value}`);
-    return;
-  }
-  const state = window.history.state as { back?: string | null } | null;
-  if (state?.back) {
-    router.back();
     return;
   }
   router.push("/problems");
