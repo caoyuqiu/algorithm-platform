@@ -13,7 +13,7 @@
 
     <groupId>com.algojudge</groupId>
     <artifactId>algojudge-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <packaging>pom</packaging>
     <name>algojudge-parent</name>
     <description>在线判题系统（OJ）</description>

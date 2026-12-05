@@ -1,0 +1,20 @@
+# AlgoJudge 后端镜像（构建上下文为项目根目录）
+# 构建：docker compose -f deploy/docker-compose.prod.yml build server
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /build
+
+COPY backend/pom.xml ./
+COPY backend/algojudge-common/pom.xml algojudge-common/
+COPY backend/algojudge-server/pom.xml algojudge-server/
+COPY backend/algojudge-judge/pom.xml algojudge-judge/
+RUN mvn -q -B -pl algojudge-server -am -DskipTests dependency:go-offline
+
+COPY backend/algojudge-common/src algojudge-common/src
+COPY backend/algojudge-server/src algojudge-server/src
+RUN mvn -q -B -pl algojudge-server -am -DskipTests package
+
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /build/algojudge-server/target/algojudge-server-0.1.0-SNAPSHOT.jar app.jar
+EXPOSE 8081
+ENTRYPOINT ["java", "-jar", "app.jar"]

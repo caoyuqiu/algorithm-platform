@@ -21,10 +21,13 @@ dist-ssr/
 *.tsbuildinfo
 .vite/
 
-# ---- runtime data ----
-data/testcases/
-data/work/
+# ---- runtime data（题库导入源/用例/上传/判题工作目录，均为生成产物）----
+data/
 deploy/mysql/data/
+
+# ---- scripts 产物 ----
+scripts/__pycache__/
+*.pyc
 
 # ---- OS ----
 .DS_Store
