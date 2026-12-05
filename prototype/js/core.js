@@ -40,7 +40,13 @@ window.App = (function () {
       loggedIn: false,
       user: Object.assign({}, DB.user),
       submissions: JSON.parse(JSON.stringify(DB.submissions)),
-      favorites: DB.favorites.slice()
+      favorites: DB.favorites.slice(),
+      registeredContests: [],
+      following: [2, 3],
+      likedTopics: [],
+      readMessages: DB.messages.filter(function (m) { return m.read; }).map(function (m) { return m.id; }),
+      newTopics: [],
+      comments: {}
     };
   }
 
@@ -142,27 +148,34 @@ window.App = (function () {
     return (
       '<header class="topbar">' +
       '  <div class="container topbar-inner">' +
-      '    <a class="brand" href="#/problems">' +
+      '    <a class="brand" href="#/home">' +
       '      <div class="brand-mark">A</div>' +
-      "      <span>算法刷题网站<small>ALGOJUDGE</small></span>" +
+      "      <span>AlgoJudge<small>算法在线评测</small></span>" +
       "    </a>" +
       '    <nav class="nav">' +
+      '      <a href="#/home" class="' + (active === "home" ? "active" : "") + '">首页</a>' +
       '      <a href="#/problems" class="' + (active === "problems" ? "active" : "") + '">题库</a>' +
-      '      <a href="#/profile?tab=submissions" class="' + (active === "submissions" ? "active" : "") + '">提交记录</a>' +
-      '      <a href="#/profile" class="' + (active === "profile" ? "active" : "") + '">个人中心</a>' +
+      '      <a href="#/contests" class="' + (active === "contests" ? "active" : "") + '">比赛</a>' +
+      '      <a href="#/ranking" class="' + (active === "ranking" ? "active" : "") + '">排名</a>' +
+      '      <a href="#/community" class="' + (active === "community" ? "active" : "") + '">社区</a>' +
       "    </nav>" +
       '    <div class="topbar-right">' +
-      '      <span class="badge badge-indigo hide-sm">🔥 连续 6 天</span>' +
+      '      <a class="topbar-quick hide-sm" href="#/profile?tab=submissions">提交记录</a>' +
+      '      <span class="topbar-streak hide-sm">连续 6 天</span>' +
+      '      <a class="topbar-msg" href="#/messages" title="消息中心">' +
+      '        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>' +
+      (unreadCount() ? '<span class="topbar-msg-count">' + unreadCount() + "</span>" : "") +
+      "      </a>" +
       '      <div class="user-menu" id="user-menu">' +
       '        <div class="avatar" onclick="App.toggleMenu(event)">' + initial + "</div>" +
       '        <div class="dropdown">' +
       '          <div style="padding:10px 10px 8px"><b>' + esc(user.nickname) + "</b>" +
       '            <div class="text-xs text-muted">@' + esc(user.username) + "</div></div>" +
       '          <div class="divider"></div>' +
-      '          <a href="#/profile">👤 个人中心</a>' +
-      '          <a href="#/profile?tab=submissions">📄 提交记录</a>' +
+      '          <a href="#/profile">个人中心</a>' +
+      '          <a href="#/profile?tab=submissions">提交记录</a>' +
       '          <div class="divider"></div>' +
-      '          <button onclick="App.logout()">↩ 退出登录</button>' +
+      '          <button onclick="App.logout()">退出登录</button>' +
       "        </div>" +
       "      </div>" +
       "    </div>" +
@@ -283,6 +296,87 @@ window.App = (function () {
     return DB.problems.find((p) => String(p.no) === String(no));
   }
 
+  function findUser(id) {
+    const u = DB.users.find((x) => String(x.id) === String(id));
+    if (!u) return null;
+    if (String(u.id) === String(state.user.id)) {
+      return Object.assign({}, u, {
+        nickname: state.user.nickname,
+        username: state.user.username,
+        bio: state.user.bio,
+        solved: DB.problems.filter(function (p) { return p.status === "SOLVED"; }).length
+      });
+    }
+    return u;
+  }
+
+  function currentUser() {
+    return findUser(state.user.id);
+  }
+
+  function isRegistered(contestId) {
+    return (state.registeredContests || []).indexOf(String(contestId)) >= 0;
+  }
+
+  function registerContest(contestId) {
+    if (!state.registeredContests) state.registeredContests = [];
+    if (isRegistered(contestId)) return false;
+    state.registeredContests.push(String(contestId));
+    save();
+    return true;
+  }
+
+  /* ---------- 社区 ---------- */
+  function isFollowing(id) {
+    return (state.following || []).indexOf(Number(id)) >= 0;
+  }
+
+  function toggleFollow(id) {
+    if (!state.following) state.following = [];
+    const n = Number(id);
+    const i = state.following.indexOf(n);
+    if (i >= 0) state.following.splice(i, 1);
+    else state.following.push(n);
+    save();
+    return i < 0;
+  }
+
+  function isLikedTopic(id) {
+    return (state.likedTopics || []).indexOf(Number(id)) >= 0;
+  }
+
+  function toggleLikeTopic(id) {
+    if (!state.likedTopics) state.likedTopics = [];
+    const n = Number(id);
+    const i = state.likedTopics.indexOf(n);
+    if (i >= 0) state.likedTopics.splice(i, 1);
+    else state.likedTopics.push(n);
+    save();
+    return i < 0;
+  }
+
+  function isMessageRead(id) {
+    return (state.readMessages || []).indexOf(Number(id)) >= 0;
+  }
+
+  function markMessageRead(id) {
+    if (!state.readMessages) state.readMessages = [];
+    const n = Number(id);
+    if (state.readMessages.indexOf(n) < 0) {
+      state.readMessages.push(n);
+      save();
+    }
+  }
+
+  function markAllMessagesRead() {
+    state.readMessages = DB.messages.map(function (m) { return m.id; });
+    save();
+  }
+
+  function unreadCount() {
+    return DB.messages.filter(function (m) { return !isMessageRead(m.id); }).length;
+  }
+
   function toggleFavorite(no) {
     const i = state.favorites.indexOf(Number(no));
     if (i >= 0) {
@@ -315,7 +409,7 @@ window.App = (function () {
       }
     });
     if (!location.hash) {
-      location.hash = state.loggedIn ? "#/problems" : "#/login";
+      location.hash = state.loggedIn ? "#/home" : "#/login";
     }
     render();
 
@@ -355,6 +449,18 @@ window.App = (function () {
     addSubmission: addSubmission,
     getSubmission: getSubmission,
     findProblem: findProblem,
+    findUser: findUser,
+    currentUser: currentUser,
+    isRegistered: isRegistered,
+    registerContest: registerContest,
+    isFollowing: isFollowing,
+    toggleFollow: toggleFollow,
+    isLikedTopic: isLikedTopic,
+    toggleLikeTopic: toggleLikeTopic,
+    isMessageRead: isMessageRead,
+    markMessageRead: markMessageRead,
+    markAllMessagesRead: markAllMessagesRead,
+    unreadCount: unreadCount,
     toggleFavorite: toggleFavorite,
     isFavorite: isFavorite,
     resetDemo: resetDemo,

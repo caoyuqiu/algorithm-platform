@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # 非 root 用户运行，降低容器内权限
-RUN useradd -m -u 1000 runner
+RUN useradd -m -u 10001 runner
 USER runner
 WORKDIR /work
 

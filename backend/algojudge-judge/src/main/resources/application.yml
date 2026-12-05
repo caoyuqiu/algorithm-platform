@@ -18,3 +18,13 @@ mybatis-plus:
     map-underscore-to-camel-case: true
   global-config:
     banner: false
+    db-config:
+      id-type: auto
+
+algojudge:
+  judge:
+    queue-key: ${JUDGE_QUEUE_KEY:judge:submissions}
+    image: ${JUDGE_IMAGE:algojudge/runner:24.04}
+    work-root: ${JUDGE_WORK_ROOT:../data/work}
+    testcase-root: ${JUDGE_TESTCASE_ROOT:../data/testcases}
+    consumer-name: ${JUDGE_CONSUMER_NAME:judge-local}
