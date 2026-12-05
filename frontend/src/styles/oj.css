@@ -612,8 +612,8 @@ body.pd-dragging { cursor: col-resize; user-select: none; }
 .status-mark { width: 18px; height: 18px; font-size: 10px; }
 .tag-mini { padding: 1px 6px; border-radius: 3px; background: #f3f4f6; color: #6b7280; font-size: 10.5px; font-weight: 500; }
 .list-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border-top: 1px solid #eff1f4; color: #9ca3af; font-size: 11.5px; }
-.list-pager { display: flex; align-items: center; gap: 6px; }
-.list-pager b { display: inline-grid; place-items: center; width: 26px; height: 26px; background: #fff; border: 1px solid #e5e7eb; border-radius: 4px; color: #2563eb; font-size: 12px; }
+.list-pager { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.list-pager b { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 4px; color: #2563eb; font-size: 12px; white-space: nowrap; }
 .page-btn { height: 26px; padding: 0 9px; background: #fff; border: 1px solid #e5e7eb; border-radius: 4px; color: #9ca3af; font-family: inherit; font-size: 11.5px; }
 @media (max-width: 760px) {
   .list-head { flex-direction: column; align-items: flex-start; gap: 12px; }
