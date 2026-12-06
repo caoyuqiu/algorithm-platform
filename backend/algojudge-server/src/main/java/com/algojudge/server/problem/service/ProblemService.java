@@ -38,6 +38,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
@@ -150,6 +151,43 @@ public class ProblemService {
         java.util.Map<Long, ProblemSummary> byId = problems.stream()
                 .collect(java.util.stream.Collectors.toMap(Problem::getId, p -> toSummary(p, tags)));
         return problemIds.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+    }
+
+    /**
+     * 随机取一道已发布题目，筛选条件与列表一致。
+     * excludeNos 为最近抽过的题号，用于避免连续抽到同一道；候选被排空时自动忽略排除列表。
+     */
+    public ProblemDetail random(String keyword, String difficulty, String category,
+                                String subcategory, List<Integer> excludeNos) {
+        if (StringUtils.hasText(difficulty) && !DIFFICULTIES.contains(difficulty)) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "难度参数不正确");
+        }
+        Problem problem = pickRandom(keyword, difficulty, category, subcategory, excludeNos);
+        if (problem == null && excludeNos != null && !excludeNos.isEmpty()) {
+            problem = pickRandom(keyword, difficulty, category, subcategory, List.of());
+        }
+        if (problem == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "当前筛选下没有可抽取的题目");
+        }
+        return toDetail(problem);
+    }
+
+    private Problem pickRandom(String keyword, String difficulty, String category,
+                               String subcategory, List<Integer> excludeNos) {
+        LambdaQueryWrapper<Problem> wrapper = new LambdaQueryWrapper<Problem>()
+                .eq(Problem::getStatus, "PUBLISHED")
+                .eq(StringUtils.hasText(difficulty), Problem::getDifficulty, difficulty)
+                .eq(StringUtils.hasText(category), Problem::getCategory, category == null ? null : category.trim())
+                .eq(StringUtils.hasText(subcategory), Problem::getSubcategory, subcategory == null ? null : subcategory.trim())
+                .like(StringUtils.hasText(keyword), Problem::getTitle, keyword == null ? null : keyword.trim())
+                .notIn(excludeNos != null && !excludeNos.isEmpty(), Problem::getProblemNo, excludeNos);
+        Long total = problemMapper.selectCount(wrapper);
+        if (total == null || total == 0) {
+            return null;
+        }
+        int offset = ThreadLocalRandom.current().nextInt(total.intValue());
+        return problemMapper.selectOne(wrapper.orderByAsc(Problem::getProblemNo)
+                .last("LIMIT 1 OFFSET " + offset));
     }
 
     public ProblemDetail daily() {        Long total = problemMapper.selectCount(new LambdaQueryWrapper<Problem>().eq(Problem::getStatus, "PUBLISHED"));

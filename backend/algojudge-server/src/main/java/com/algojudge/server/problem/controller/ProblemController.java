@@ -47,6 +47,17 @@ public class ProblemController {
         return ApiResponse.ok(problemService.daily());
     }
 
+    /** 随机一题：筛选参数与列表一致，exclude 传最近抽过的题号用于去重。 */
+    @GetMapping("/random")
+    public ApiResponse<ProblemDetail> random(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String difficulty,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String subcategory,
+            @RequestParam(required = false) List<Integer> exclude) {
+        return ApiResponse.ok(problemService.random(keyword, difficulty, category, subcategory, exclude));
+    }
+
     @GetMapping("/{problemNo}")
     public ApiResponse<ProblemDetail> detail(@PathVariable Integer problemNo,
                                              @RequestParam(required = false) Long contestId) {

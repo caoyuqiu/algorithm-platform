@@ -44,3 +44,23 @@ export function fetchProblemNavigation(problemNo: number | string): Promise<Prob
 export function fetchDaily(): Promise<ProblemDetail> {
   return request<ProblemDetail>("/problems/daily");
 }
+
+export interface RandomProblemQuery {
+  keyword?: string;
+  difficulty?: string;
+  category?: string;
+  subcategory?: string;
+  /** 最近抽过的题号，后端会尽量避开。 */
+  exclude?: number[];
+}
+
+export function fetchRandomProblem(query: RandomProblemQuery = {}): Promise<ProblemDetail> {
+  const params = new URLSearchParams();
+  if (query.keyword?.trim()) params.set("keyword", query.keyword.trim());
+  if (query.difficulty) params.set("difficulty", query.difficulty);
+  if (query.category) params.set("category", query.category);
+  if (query.subcategory) params.set("subcategory", query.subcategory);
+  if (query.exclude?.length) params.set("exclude", query.exclude.join(","));
+  const qs = params.toString();
+  return request<ProblemDetail>(`/problems/random${qs ? `?${qs}` : ""}`);
+}
