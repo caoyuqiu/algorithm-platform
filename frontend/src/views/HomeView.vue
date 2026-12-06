@@ -1,14 +1,50 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import AppLayout from "../layouts/AppLayout.vue";
-import { fetchDaily, fetchProblems } from "../api/problems";
+import { fetchDaily, fetchProblems, fetchRandomProblem } from "../api/problems";
 import type { ProblemDetail, ProblemSummary } from "../api/types";
+import { recentRandomProblemNos, rememberRandomProblemNo } from "../utils/random";
 import { useAuthStore } from "../stores/auth";
 
 const auth = useAuthStore();
 const daily = ref<ProblemDetail | null>(null);
+const featured = ref<ProblemDetail | null>(null);
+const isRandom = ref(false);
+const rolling = ref(false);
 const latest = ref<ProblemSummary[]>([]);
 const total = ref(0);
+
+async function loadDaily() {
+  try {
+    daily.value = await fetchDaily();
+    featured.value = daily.value;
+    isRandom.value = false;
+  } catch {
+    daily.value = null;
+    featured.value = null;
+  }
+}
+
+async function rollRecommend() {
+  if (rolling.value) return;
+  rolling.value = true;
+  try {
+    const problem = await fetchRandomProblem({ exclude: recentRandomProblemNos() });
+    rememberRandomProblemNo(problem.problemNo);
+    featured.value = problem;
+    isRandom.value = true;
+  } catch {
+    // 抽取失败时保留当前推荐
+  } finally {
+    rolling.value = false;
+  }
+}
+
+function restoreDaily() {
+  if (!daily.value) return;
+  featured.value = daily.value;
+  isRandom.value = false;
+}
 
 function difficultyLabel(value: string) {
   if (value === "EASY") return "简单";
@@ -30,11 +66,7 @@ onMounted(async () => {
   } catch {
     latest.value = [];
   }
-  try {
-    daily.value = await fetchDaily();
-  } catch {
-    daily.value = null;
-  }
+  await loadDaily();
 });
 </script>
 
@@ -68,18 +100,29 @@ onMounted(async () => {
       <div class="home-grid">
         <div class="home-col">
           <section class="card home-panel">
-            <div class="home-panel-hd"><h2>今日一题</h2><span>每日推荐</span></div>
-            <div v-if="daily" class="daily-card">
+            <div class="home-panel-hd">
+              <h2>今日一题</h2>
+              <div class="daily-hd-actions">
+                <button class="hd-link" type="button" :disabled="rolling" @click="rollRecommend">
+                  {{ rolling ? "抽取中…" : "换一道" }}
+                </button>
+                <span>{{ isRandom ? "随机推荐" : "每日推荐" }}</span>
+              </div>
+            </div>
+            <div v-if="featured" class="daily-card">
               <div class="daily-info">
                 <div class="daily-title">
-                  <span class="mono">#{{ daily.problemNo }}</span>
-                  {{ daily.title }}
-                  <span class="badge" :class="difficultyClass(daily.difficulty)">{{ difficultyLabel(daily.difficulty) }}</span>
+                  <span class="mono">#{{ featured.problemNo }}</span>
+                  {{ featured.title }}
+                  <span class="badge" :class="difficultyClass(featured.difficulty)">{{ difficultyLabel(featured.difficulty) }}</span>
                 </div>
-                <p>{{ daily.timeLimitMs }} ms · {{ daily.memoryLimitMb }} MB · {{ daily.expectedComplexity || "—" }}</p>
-                <div class="daily-meta">登录后可以提交代码并查看逐用例结果。</div>
+                <p>{{ featured.timeLimitMs }} ms · {{ featured.memoryLimitMb }} MB · {{ featured.expectedComplexity || "—" }}</p>
+                <div class="daily-meta">
+                  <button v-if="isRandom" class="hd-link" type="button" @click="restoreDaily">回到今日一题</button>
+                  <span v-else>登录后可以提交代码并查看逐用例结果。</span>
+                </div>
               </div>
-              <router-link class="btn btn-primary" :to="`/problems/${daily.problemNo}`">查看题目</router-link>
+              <router-link class="btn btn-primary" :to="`/problems/${featured.problemNo}`">查看题目</router-link>
             </div>
             <div v-else class="home-empty">每日一题加载中…</div>
           </section>

@@ -2,9 +2,10 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import AppLayout from "../layouts/AppLayout.vue";
-import { fetchProblemCategories, fetchProblems } from "../api/problems";
+import { fetchProblemCategories, fetchProblems, fetchRandomProblem } from "../api/problems";
 import type { CategoryNode, ProblemSummary } from "../api/types";
 import { ApiError } from "../api/http";
+import { recentRandomProblemNos, rememberRandomProblemNo } from "../utils/random";
 import { useAuthStore } from "../stores/auth";
 
 const router = useRouter();
@@ -23,6 +24,8 @@ const loading = ref(false);
 const error = ref("");
 const expanded = ref<Set<string>>(new Set());
 const rootExpanded = ref(false);
+const pageInput = ref("");
+const rolling = ref(false);
 
 function isExpanded(name: string) {
   return expanded.value.has(name);
@@ -136,6 +139,52 @@ function openProblem(problem: ProblemSummary) {
 function go(target: number) {
   if (target < 1 || target > totalPages.value || target === page.value) return;
   load(target);
+}
+
+function jumpToPage() {
+  const raw = pageInput.value.trim();
+  if (!raw) return;
+  pageInput.value = "";
+  const target = Number(raw);
+  if (!Number.isInteger(target) || target < 1 || target > totalPages.value) {
+    error.value = `页码需在 1 ~ ${totalPages.value} 之间`;
+    return;
+  }
+  go(target);
+}
+
+function clearPageInput() {
+  pageInput.value = "";
+}
+
+function randomPage() {
+  if (totalPages.value <= 1) return;
+  let target = 1 + Math.floor(Math.random() * totalPages.value);
+  if (target === page.value) {
+    target = (target % totalPages.value) + 1;
+  }
+  load(target);
+}
+
+async function randomProblem() {
+  if (rolling.value) return;
+  rolling.value = true;
+  error.value = "";
+  try {
+    const problem = await fetchRandomProblem({
+      keyword: keyword.value,
+      difficulty: difficulty.value,
+      category: category.value,
+      subcategory: subcategory.value,
+      exclude: recentRandomProblemNos()
+    });
+    rememberRandomProblemNo(problem.problemNo);
+    await router.push(`/problems/${problem.problemNo}`);
+  } catch (ex) {
+    error.value = ex instanceof ApiError ? ex.message : "随机一题失败，请稍后重试";
+  } finally {
+    rolling.value = false;
+  }
 }
 
 onMounted(() => {
@@ -287,12 +336,44 @@ onMounted(() => {
             <div v-else-if="!items.length" class="empty"><p>没有符合条件的题目</p></div>
 
             <div class="list-foot">
-              <span>共 {{ total }} 题</span>
-              <span class="list-pager">
-                <button class="page-btn" type="button" :disabled="page <= 1" @click="go(page - 1)">上一页</button>
-                <b>{{ page }} / {{ totalPages }}</b>
-                <button class="page-btn" type="button" :disabled="page >= totalPages" @click="go(page + 1)">下一页</button>
+              <span class="foot-summary">
+                共 <b>{{ total }}</b> 题 · 第 {{ page }} / {{ totalPages }} 页
               </span>
+              <div class="foot-actions">
+                <button
+                  class="btn-random"
+                  type="button"
+                  :disabled="rolling || !total"
+                  :title="activeLabel ? `在「${activeLabel}」内随机抽一道题` : '从当前筛选结果中随机抽一道题'"
+                  @click="randomProblem"
+                >
+                  <span class="dice">🎲</span>{{ rolling ? "抽取中…" : "随机一题" }}
+                </button>
+                <span class="page-jump">
+                  <button class="page-btn" type="button" :disabled="page <= 1" @click="go(page - 1)">上一页</button>
+                  <label class="jump-box" title="输入页码后按回车跳转">
+                    <input
+                      v-model="pageInput"
+                      type="number"
+                      min="1"
+                      :max="totalPages"
+                      inputmode="numeric"
+                      :placeholder="String(page)"
+                      @keyup.enter="jumpToPage"
+                      @blur="clearPageInput"
+                    />
+                    <span>/ {{ totalPages }}</span>
+                  </label>
+                  <button class="page-btn" type="button" :disabled="page >= totalPages" @click="go(page + 1)">下一页</button>
+                  <button
+                    class="page-dice"
+                    type="button"
+                    :disabled="totalPages <= 1"
+                    title="随机跳到某一页"
+                    @click="randomPage"
+                  >🎲</button>
+                </span>
+              </div>
             </div>
           </div>
         </div>
